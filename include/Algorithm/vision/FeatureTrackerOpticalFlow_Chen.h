@@ -30,7 +30,6 @@ class FeatureTrackerOpticalFlow_Chen {
     void _SetMask(int x, int y, int cam_id);
     bool _IsMasked(int x, int y, int cam_id);
     void _ResetMask();
-    void _ShowMask();
 
     void _TrackFromLastFrame(std::list<LandmarkPtr>& vTrackedFeatures,
                              int cam_id);

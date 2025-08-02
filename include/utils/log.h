@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdio>
+#include "utils/targetDefine.h"
 
 #define OUTPUT_DEBUG 0
 #define OUTPUT_INFO 1
@@ -12,8 +13,6 @@
 extern void logInit();
 extern void finishLogging();
 
-#if !USE_ROS2
-
 #if OUTPUT_FILE
 
 extern FILE* infoLog;
@@ -21,6 +20,14 @@ extern FILE* warnLog;
 extern FILE* errLog;
 
 #endif
+
+#ifdef PLATFORM_ANDROID
+#include <android/log.h>
+#define LOGD(...) __android_log_print(ANDROID_LOG_DEBUG, "VIO", __VA_ARGS__)
+#define LOGI(...) __android_log_print(ANDROID_LOG_INFO, "VIO", __VA_ARGS__)
+#define LOGW(...) __android_log_print(ANDROID_LOG_WARN, "VIO", __VA_ARGS__)
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "VIO", __VA_ARGS__)
+#else
 
 #if OUTPUT_DEBUG
 #if OUTPUT_CONSOLE && OUTPUT_FILE
@@ -140,13 +147,4 @@ extern FILE* errLog;
 #else
 #define LOGE(...) void(0)
 #endif
-
-#else
-#include <rclcpp/rclcpp.hpp>
-
-#define LOGD(...) RCLCPP_DEBUG(rclcpp::get_logger("rclcpp"), __VA_ARGS__)
-#define LOGI(...) RCLCPP_INFO(rclcpp::get_logger("rclcpp"), __VA_ARGS__)
-#define LOGW(...) RCLCPP_WARN(rclcpp::get_logger("rclcpp"), __VA_ARGS__)
-#define LOGE(...) RCLCPP_ERROR(rclcpp::get_logger("rclcpp"), __VA_ARGS__)
-
 #endif

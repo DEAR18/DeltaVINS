@@ -3,29 +3,7 @@
 #include <vector>
 
 namespace DeltaVins {
-enum DataSrcType {
-    DataSrcEuroc,
-    DataSrcSynthetic,
-    DataSrcROS2,
-    DataSrcROS2_bag
-};
-
-enum class ROS2SensorType {
-    MonoCamera,
-    StereoCamera,
-    IMU,
-    ACC,
-    GYRO,
-    GNSS,
-    ODOMETER
-};
-
-struct ROS2SensorTopic {
-    ROS2SensorType type;
-    std::vector<std::string> topics;
-    int sensor_id;
-    int queue_size;
-};
+enum DataSrcType { DataSrcEuroc, DataSrcSynthetic, DataSrcAndroid };
 
 enum class ResultOutputFormat {
     TUM,
@@ -65,7 +43,6 @@ struct Config {
     static std::string VisualizerServerIP;
     static int UploadImage;
 
-    static std::vector<ROS2SensorTopic> ROS2SensorTopics;
     static bool UseGnss;
     static bool UseStereo;
     static bool UseOdometer;

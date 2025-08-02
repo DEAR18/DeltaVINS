@@ -8,7 +8,8 @@
 
 #endif
 
-#if defined(PLATFORM_LINUX) || defined(PLATFORM_MAC)
+#if defined(PLATFORM_LINUX) || defined(PLATFORM_MAC) || \
+    defined(PLATFORM_ANDROID)
 #include <dirent.h>
 #include <sys/stat.h>
 #include <zconf.h>
@@ -222,7 +223,8 @@ bool existOrMkdir(const std::string& dir) {
         return false;
     }
 #endif
-#if defined(PLATFORM_LINUX) || defined(PLATFORM_MAC)
+#if defined(PLATFORM_LINUX) || defined(PLATFORM_MAC) || \
+    defined(PLATFORM_ANDROID)
     opendir(dir.c_str());
     if (ENOENT == errno) {
         mkdir(dir.c_str(), S_IRWXU | S_IRWXG | S_IROTH | S_IXOTH);

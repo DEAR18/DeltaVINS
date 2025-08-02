@@ -93,11 +93,11 @@ T bilinearInterploate(const T& v00, const T& v01, const T& v10, const T& v11,
     return v00 * (1.f - a) + v01 * (1.f - b) + v10 * a + v11 * b;
 }
 
-inline long long getTimestamp() {
-    static timespec t;
-    timespec_get(&t, TIME_UTC);
-    return t.tv_nsec + t.tv_sec * 1000000000;
-}
+// inline long long getTimestamp() {
+//     static timespec t;
+//     timespec_get(&t, TIME_UTC);
+//     return t.tv_nsec + t.tv_sec * 1000000000;
+// }
 
 /*
  * https://stackoverflow.com/questions/13299409/how-to-get-the-image-pixel-at-real-locations-in-opencv

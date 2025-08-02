@@ -5,7 +5,6 @@
 #include <IO/dataBuffer/imageBuffer.h>
 #include <IO/dataBuffer/imuBuffer.h>
 #include <IO/dataOuput/DataRecorder.h>
-#include <IO/dataOuput/PoseOutputTCP.h>
 #include <utils/utils.h>
 #include <utils/SensorConfig.h>
 
@@ -78,15 +77,6 @@ void DataRecorder::DoWhatYouNeedToDo() {
             fprintf(cam_file_, "%ld,%s\n", image_data_->timestamp, fileName);
             cv::imwrite(dat_dir_ + "/" + fileName, image_data_->image);
         }
-    }
-    if (!Config::NoGUI && frame_adapter_) {
-        if (image_data_->image.channels() == 1)
-            cv::cvtColor(image_data_->image, image_data_->image,
-                         cv::COLOR_GRAY2BGR);
-        frame_adapter_->PushImageTexture(
-            image_data_->image.data, image_data_->image.cols,
-            image_data_->image.rows, image_data_->image.channels(),
-            "image_raw");
     }
     flag_have_image_ = false;
     fflush(cam_file_);

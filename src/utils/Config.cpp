@@ -59,7 +59,6 @@ bool Config::UseGnss;
 bool Config::UseStereo;
 bool Config::UseOdometer;
 bool Config::UseBackTracking;
-std::vector<ROS2SensorTopic> Config::ROS2SensorTopics;
 int Config::FastScoreThreshold;
 
 bool Config::loadConfigFile(const std::string& configFile) {
@@ -101,18 +100,12 @@ bool Config::loadConfigFile(const std::string& configFile) {
     string temp;
     PlaneConstraint = false;
     data_source_config_file_cv["DataSourceType"] >> temp;
-#ifndef USE_ROS2
     if (temp == "EUROC" || temp == "Euroc")
         DataSourceType = DataSrcEuroc;
     else if (temp == "Synthetic")
         DataSourceType = DataSrcSynthetic;
-#else
-    if (temp == "ROS2")
-        DataSourceType = DataSrcROS2;
-    else if (temp == "ROS2_bag") {
-        DataSourceType = DataSrcROS2_bag;
-    }
-#endif
+    else if (temp == "Android")
+        DataSourceType = DataSrcAndroid;
     else
         throw std::runtime_error("Unknown DataSource:" + temp);
 
@@ -160,54 +153,6 @@ bool Config::loadConfigFile(const std::string& configFile) {
     }
     outputFileName = ResultOutputPath + outputFileName;
 
-    if (DataSourceType == DataSrcROS2 || DataSourceType == DataSrcROS2_bag) {
-        FileNode node = data_source_config_file_cv["ROSTopics"];
-        for (FileNodeIterator it = node.begin(); it != node.end(); ++it) {
-            ROS2SensorTopic topic;
-            std::string topic_name;
-            (*it)["TopicName"] >> topic_name;
-            topic.topics.push_back(topic_name);
-            std::string topic_type;
-            (*it)["SensorType"] >> topic_type;
-            if (topic_type == "StereoCamera") {
-                topic.type = ROS2SensorType::StereoCamera;
-                if (!UseStereo) {
-                    topic.type = ROS2SensorType::MonoCamera;
-                }
-            } else if (topic_type == "MonoCamera") {
-                topic.type = ROS2SensorType::MonoCamera;
-            } else if (topic_type == "IMU") {
-                topic.type = ROS2SensorType::IMU;
-            } else if (topic_type == "ACC") {
-                topic.type = ROS2SensorType::ACC;
-            } else if (topic_type == "GYRO") {
-                topic.type = ROS2SensorType::GYRO;
-            } else if (topic_type == "GNSS") {
-                topic.type = ROS2SensorType::GNSS;
-            } else if (topic_type == "Odometer") {
-                topic.type = ROS2SensorType::ODOMETER;
-            } else {
-                throw std::runtime_error("Unknown ROS2 topic type: " +
-                                         topic_type);
-            }
-            (*it)["SensorID"] >> topic.sensor_id;
-
-            if (topic.type == ROS2SensorType::StereoCamera) {
-                (*it)["RightTopicName"] >> topic_name;
-                topic.topics.push_back(topic_name);
-            }
-            (*it)["TopicQueueSize"] >> topic.queue_size;
-
-            if ((topic.type == ROS2SensorType::GNSS && !Config::UseGnss) ||
-                (topic.type == ROS2SensorType::ODOMETER &&
-                 !Config::UseOdometer)) {
-                continue;
-            }
-
-            ROS2SensorTopics.push_back(topic);
-        }
-    }
-
     config_file_cv["ResultOutputFormat"] >> temp;
     if (temp == "TUM") {
         OutputFormat = ResultOutputFormat::TUM;
@@ -220,10 +165,6 @@ bool Config::loadConfigFile(const std::string& configFile) {
         outputFileName += ".euroc";
     } else {
         throw std::runtime_error("Unknown ResultOutputFormat: " + temp);
-    }
-
-    if (DataSourceType == DataSrcROS2_bag) {
-        SerialRun = 1;  // run in serial mode if data source is ROS2_bag
     }
 
     return true;

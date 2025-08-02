@@ -3,6 +3,7 @@
 //
 
 #pragma once
+#include <opencv2/opencv.hpp>
 #include "utils/basicTypes.h"
 
 namespace DeltaVins {

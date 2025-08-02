@@ -71,3 +71,11 @@ pip3 install rosbags>=0.9.11
 rosbags-convert --src V1_01_easy.bag --dst <ros2_bag_folder>
 ```
 See [this page](https://docs.openvins.com/dev-ros1-to-ros2.html) for more details.
+
+
+# Deploy on Android
+## Preparation
+Switch to the `android` branch. You will find the required third-party libraries in the `3rdParty` folder, but the OpenCV folder will be empty. Download the OpenCV header files and Android libraries from [OpenCV Release page](https://opencv.org/releases/). After downloading, unzip the package and copy the `sdk` folder into `3rdParty/opencv-android-4.10` in this project.
+
+## Build and Run
+An Android app is required to capture IMU and camera data from your phone. The app should call the interfaces defined in `slamAPI.h` to start the VIO system and send data to it.

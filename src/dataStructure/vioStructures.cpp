@@ -409,40 +409,11 @@ float Landmark::Reproject(bool verbose, int cam_id) {
                     : 100;
     if (reprojErr > 3) {
         if (reprojErr > 5)
-            // DrawObservationsAndReprojection();
             if (verbose)
                 printf("Reproj Err:%f, Triangulation Cost:%f\n", reprojErr,
                        m_Result.cost);
     }
     return reprojErr;
-}
-
-void Landmark::DrawObservationsAndReprojection(int time, int cam_id) {
-#if ENABLE_VISUALIZER && !defined(PLATFORM_ARM)
-    if (Config::NoGUI) return;
-    cv::Mat display;
-    bool first = 1;
-    for (auto& ob : visual_obs[cam_id]) {
-        cv::cvtColor(ob->link_frame->image, display, cv::COLOR_GRAY2BGR);
-        if (first) {
-            cv::circle(display, cv::Point(ob->px.x(), ob->px.y()), 8,
-                       _GREEN_SCALAR);
-            cv::circle(display, cv::Point(ob->px_reprj.x(), ob->px_reprj.y()),
-                       10, _BLUE_SCALAR);
-            first = 0;
-        } else {
-            cv::circle(display, cv::Point(ob->px.x(), ob->px.y()), 4,
-                       _GREEN_SCALAR);
-            cv::circle(display, cv::Point(ob->px_reprj.x(), ob->px_reprj.y()),
-                       6, _BLUE_SCALAR);
-        }
-        cv::imshow("ob and reproj", display);
-        cv::waitKey(time);
-    }
-#else
-    (void)time;
-    (void)cam_id;
-#endif
 }
 
 void Landmark::PrintObservations(int cam_id) {

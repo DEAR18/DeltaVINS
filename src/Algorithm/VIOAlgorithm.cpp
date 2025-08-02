@@ -107,13 +107,6 @@ void VIOAlgorithm::AddNewFrame(const ImageData::Ptr imageData, Pose::Ptr pose) {
     _PostProcess(imageData, pose);
 #endif
 }
-void VIOAlgorithm::SetWorldPointAdapter(WorldPointAdapter* adapter) {
-    world_point_adapter_ = adapter;
-}
-
-void VIOAlgorithm::SetFrameAdapter(FrameAdapter* adapter) {
-    frame_adapter_ = adapter;
-}
 
 void VIOAlgorithm::_PreProcess(const ImageData::Ptr imageData) {
     auto timestamp = imageData->timestamp;
@@ -121,9 +114,6 @@ void VIOAlgorithm::_PreProcess(const ImageData::Ptr imageData) {
     frame_now_ = std::make_shared<Frame>(imageData->sensor_id);
     frame_now_->timestamp = timestamp;
 
-#if ENABLE_VISUALIZER && !defined(PLATFORM_ARM)
-    frame_now_->image = imageData->image.clone();  // Only used for debugging
-#endif
     static auto& imuBuffer = ImuBuffer::Instance();
     if (states_.init_state_ == InitState::NeedFirstFrame) {
         preintergration_.t0 = timestamp;
@@ -216,151 +206,8 @@ void VIOAlgorithm::_PostProcess(ImageData::Ptr data, Pose::Ptr pose) {
         LOGI("\nGyro Bias:%9.6f,%9.6f,%9.6f\nAcc Bias:%9.6f,%9.6f,%9.6f", bg[0],
              bg[1], bg[2], ba[0], ba[1], ba[2]);
     }
-    // fflush(file);
-
-#if ENABLE_VISUALIZER || ENABLE_VISUALIZER_TCP || USE_ROS2
-    if (!Config::NoGUI) {
-        cv::Mat trackImage_left;
-        cv::Mat trackImage_right;
-        _DrawTrackImage(data, trackImage_left, 0);
-        bool is_stereo = SensorConfig::Instance().GetCamModel(0)->IsStereo();
-        if (is_stereo) {
-            _DrawTrackImage(data, trackImage_right, 1);
-        }
-        if (frame_adapter_) {
-            frame_adapter_->PushImageTexture(
-                trackImage_left.data, trackImage_left.cols,
-                trackImage_left.rows, trackImage_left.channels(),
-                "track_image_left");
-            if (is_stereo) {
-                frame_adapter_->PushImageTexture(
-                    trackImage_right.data, trackImage_right.cols,
-                    trackImage_right.rows, trackImage_right.channels(),
-                    "track_image_right");
-            }
-            frame_adapter_->FinishFrame();
-        } else {
-            LOGW("frame_adapter_ is nullptr");
-        }
-
-        // cv::imshow("track", trackImage);
-        // imshow("FeatureTrack",trackImage);
-        // waitKey(1);
-    }
-#endif
-    TickTock::outputResultConsole();
-}
-
-void VIOAlgorithm::_UpdatePointsAndCamsToVisualizer() {
-#if ENABLE_VISUALIZER || ENABLE_VISUALIZER_TCP || USE_ROS2
-
-    static std::vector<WorldPointGL> vPointsGL;
-    static std::vector<FrameGL> vFramesGL;
-    vPointsGL.clear();
-    vFramesGL.clear();
-    vPointsGL.reserve(300);
-    vFramesGL.reserve(100);
-
-    static int visCounter = 0;
-
-    for (auto lTrack : states_.tfs_) {
-        if (lTrack->point_state_ && lTrack->point_state_->flag_slam_point) {
-            if (lTrack->point_state_->m_idVis < 0)
-                lTrack->point_state_->m_idVis = visCounter++;
-            vPointsGL.emplace_back(lTrack->point_state_->Pw * 1e3,
-                                   lTrack->point_state_->m_idVis);
-        }
-    }
-
-    for (auto frame : states_.frames_) {
-        vFramesGL.emplace_back(frame->state->Rwi.matrix(),
-                               frame->state->Pwi * 1e3, frame->state->m_id);
-    }
-    if (!Config::NoGUI) {
-        assert(frame_adapter_ && world_point_adapter_);
-        frame_adapter_->PushViewMatrix(vFramesGL);
-        world_point_adapter_->PushWorldPoint(vPointsGL);
-    }
-#endif
-}
-
-void VIOAlgorithm::_DrawTrackImage(ImageData::Ptr dataPtr, cv::Mat& trackImage,
-                                   int cam_id) {
-    if (cam_id == 0)
-        cvtColor(dataPtr->image, trackImage, cv::COLOR_GRAY2BGR);
-    else
-        cvtColor(dataPtr->right_image, trackImage, cv::COLOR_GRAY2BGR);
-
-    int num_features_tracked = 0;
-    for (auto lTrack : states_.tfs_) {
-        if (!lTrack->flag_dead[cam_id]) {
-            num_features_tracked++;
-            if (lTrack->point_state_ && lTrack->point_state_->flag_slam_point)
-                lTrack->DrawFeatureTrack(trackImage, _GREEN_SCALAR, cam_id);
-            else if (lTrack->num_obs_tracked > 5)
-                lTrack->DrawFeatureTrack(trackImage, _BLUE_SCALAR, cam_id);
-            else
-                lTrack->DrawFeatureTrack(trackImage, _RED_SCALAR, cam_id);
-        }
-    }
-    cv::putText(trackImage,
-                "Num Features Tracked: " + std::to_string(num_features_tracked),
-                cv::Point(10, 30), cv::FONT_HERSHEY_SIMPLEX, 0.8, _GREEN_SCALAR,
-                2);
-}
-
-void VIOAlgorithm::_DrawPredictImage(ImageData::Ptr dataPtr,
-                                     cv::Mat& predictImage, int cam_id) {
-    static std::ofstream fout("Predict.txt");
-    if (cam_id == 0)
-        cvtColor(dataPtr->image, predictImage, cv::COLOR_GRAY2BGR);
-    else
-        cvtColor(dataPtr->right_image, predictImage, cv::COLOR_GRAY2BGR);
-
-    for (auto lTrack : states_.tfs_) {
-        if (!lTrack->flag_dead_all) {
-            if (lTrack->visual_obs[cam_id].size() >= 2) {
-                // int nSize = lTrack->visual_obs.size();
-                cv::line(predictImage,
-                         cv::Point(lTrack->last_last_obs_[cam_id]->px.x(),
-                                   lTrack->last_last_obs_[cam_id]->px.y()),
-                         cv::Point(lTrack->last_obs_[cam_id]->px.x(),
-                                   lTrack->last_obs_[cam_id]->px.y()),
-                         _GREEN_SCALAR);
-                cv::line(predictImage,
-                         cv::Point(lTrack->last_last_obs_[cam_id]->px.x(),
-                                   lTrack->last_last_obs_[cam_id]->px.y()),
-                         cv::Point(lTrack->predicted_px[cam_id].x(),
-                                   lTrack->predicted_px[cam_id].y()),
-                         _BLUE_SCALAR);
-                cv::circle(predictImage,
-                           cv::Point(lTrack->last_last_obs_[cam_id]->px.x(),
-                                     lTrack->last_last_obs_[cam_id]->px.y()),
-                           2, _RED_SCALAR);
-                cv::circle(predictImage,
-                           cv::Point(lTrack->last_obs_[cam_id]->px.x(),
-                                     lTrack->last_obs_[cam_id]->px.y()),
-                           2, _GREEN_SCALAR);
-                cv::circle(predictImage,
-                           cv::Point(lTrack->predicted_px[cam_id].x(),
-                                     lTrack->predicted_px[cam_id].y()),
-                           2, _BLUE_SCALAR);
-
-                fout << lTrack->last_obs_[cam_id]->px.x() -
-                            lTrack->last_last_obs_[cam_id]->px.x()
-                     << " "
-                     << lTrack->last_obs_[cam_id]->px.y() -
-                            lTrack->last_last_obs_[cam_id]->px.y()
-                     << " "
-                     << lTrack->predicted_px[cam_id].x() -
-                            lTrack->last_last_obs_[cam_id]->px.x()
-                     << " "
-                     << lTrack->predicted_px[cam_id].y() -
-                            lTrack->last_last_obs_[cam_id]->px.y()
-                     << std::endl;
-            }
-        }
-    }
+    // fflush(file)
+    DeltaVins::TickTock::outputResultConsole();
 }
 
 void VIOAlgorithm::InitializeStates(const Matrix3f& Rwi) {
@@ -406,9 +253,6 @@ void VIOAlgorithm::_AddMeasurement() {
     DataAssociation::DoDataAssociation(states_.tfs_, states_.static_);
 
     TickTock::Stop("DataAssociation");
-#if ENABLE_VISUALIZER && !defined(PLATFORM_ARM)
-    DataAssociation::DrawPointsBeforeUpdates(solver_->slam_point_);
-#endif
 
     TickTock::Start("Stack");
     _StackInformationFactorMatrix();
@@ -418,13 +262,6 @@ void VIOAlgorithm::_AddMeasurement() {
     TickTock::Start("Solve");
     solver_->SolveAndUpdateStates();
     TickTock::Stop("Solve");
-#if ENABLE_VISUALIZER && !defined(PLATFORM_ARM)
-    DataAssociation::DrawPointsAfterUpdates(solver_->slam_point_);
-    if (!Config::NoGUI) cv::waitKey(5);
-#endif
-#if ENABLE_VISUALIZER_TCP || ENABLE_VISUALIZER || USE_ROS2
-    if (!Config::NoGUI) _UpdatePointsAndCamsToVisualizer();
-#endif
     _RemoveDeadFeatures();
 }
 
@@ -551,33 +388,6 @@ void VIOAlgorithm::_TestVisionModule(const ImageData::Ptr data,
 
     LOGI("%zu Point remain", states_.tfs_.size());
 
-#if ENABLE_VISUALIZER
-    cv::Mat trackImage;
-    cv::Mat PredictImage;
-    _DrawTrackImage(data, trackImage);
-    _DrawPredictImage(data, PredictImage);
-    cv::imshow("Predict", PredictImage);
-    cv::waitKey(0);
-#elif USE_ROS2
-    if (!Config::NoGUI) {
-        cv::Mat trackImage_left;
-        cv::Mat trackImage_right;
-        _DrawTrackImage(data, trackImage_left, 0);
-        bool is_stereo = SensorConfig::Instance().GetCamModel(0)->IsStereo();
-        if (is_stereo) {
-            _DrawTrackImage(data, trackImage_right, 1);
-        }
-        frame_adapter_->PushImageTexture(
-            trackImage_left.data, trackImage_left.cols, trackImage_left.rows,
-            trackImage_left.channels(), "track_image_left");
-        if (is_stereo) {
-            frame_adapter_->PushImageTexture(
-                trackImage_right.data, trackImage_right.cols,
-                trackImage_right.rows, trackImage_right.channels(),
-                "track_image_right");
-        }
-    }
-#endif
     _PostProcess(data, pose);
 }
 

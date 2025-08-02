@@ -78,15 +78,6 @@ void FeatureTrackerOpticalFlow_Chen::_ResetMask() {
     }
 }
 
-void FeatureTrackerOpticalFlow_Chen::_ShowMask() {
-    auto camModel = SensorConfig::Instance().GetCamModel(image_->sensor_id);
-    int imgStride = camModel->width();
-    int height = camModel->height();
-    cv::Mat mask_img(height, imgStride, CV_8UC1, mask_);
-    cv::imshow("mask", mask_img);
-    cv::waitKey(1);
-}
-
 void FeatureTrackerOpticalFlow_Chen::_ExtractMorePoints(
     std::list<LandmarkPtr>& vTrackedFeatures) {
     _ResetMask();
@@ -493,7 +484,6 @@ void FeatureTrackerOpticalFlow_Chen::MatchNewFrame(
         _ExtractMorePoints(vTrackedFeatures);
         TickTock::Stop("Fast");
     }
-    // _ShowMask();
     _PostProcess(vTrackedFeatures);
 }
 

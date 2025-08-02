@@ -526,7 +526,6 @@ int SquareRootEKFSolver::ComputeJacobians(Landmark* track) {
 
         if (reprojErr > cutOffThresh) {
             track->Reproject();
-            // track->DrawObservationsAndReprojection(1);
             printf("%f %f ->%f %f\n", ob->px.x(), ob->px.y(), px.x(), px.y());
             return false;
         }

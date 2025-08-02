@@ -23,14 +23,6 @@ void VIOModule::OnImageReceived(const ImageData::Ptr imageData) {
     }
 }
 
-void VIOModule::SetFrameAdapter(FrameAdapter* adapter) {
-    vio_algorithm_.SetFrameAdapter(adapter);
-}
-
-void VIOModule::SetPointAdapter(WorldPointAdapter* adapter) {
-    vio_algorithm_.SetWorldPointAdapter(adapter);
-}
-
 bool VIOModule::HaveThingsTodo() {
     static auto& imageBuffer = ImageBuffer::Instance();
     return !imageBuffer.empty();

@@ -1,4 +1,6 @@
 #include "Algorithm/Initializer/StaticInitializer.h"
+#include "utils/log.h"
+
 namespace DeltaVins {
 
 StaticInitializer::StaticInitializer() {}

@@ -1,6 +1,7 @@
 #pragma once
 #include <limits>
 #include <Eigen/Dense>
+#include "utils/log.h"
 
 struct LM_Result {
     bool bConverged;

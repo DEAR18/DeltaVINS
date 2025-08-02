@@ -1,7 +1,5 @@
 #pragma once
 
-#include "FrameAdapter.h"
-#include "WorldPointAdapter.h"
 #include "IMU/ImuPreintergration.h"
 #include "dataStructure/IO_Structures.h"
 #include "solver/SquareRootEKFSolver.h"
@@ -16,9 +14,6 @@ class VIOAlgorithm {
     ~VIOAlgorithm();
 
     void AddNewFrame(const ImageData::Ptr imageData, Pose::Ptr pose);
-
-    void SetWorldPointAdapter(WorldPointAdapter* adapter);
-    void SetFrameAdapter(FrameAdapter* adapter);
 
    private:
     enum class InitState {
@@ -40,7 +35,6 @@ class VIOAlgorithm {
 
     void _PreProcess(const ImageData::Ptr imageData);
     void _PostProcess(ImageData::Ptr data, Pose::Ptr pose);
-    void _UpdatePointsAndCamsToVisualizer();
     void _DrawTrackImage(ImageData::Ptr dataPtr, cv::Mat& trackImage,
                          int cam_id);
     void _DrawPredictImage(ImageData::Ptr dataPtr, cv::Mat& predictImage,
@@ -73,8 +67,6 @@ class VIOAlgorithm {
 
     /************* Output **********************/
 
-    FrameAdapter* frame_adapter_ = nullptr;
-    WorldPointAdapter* world_point_adapter_ = nullptr;
     StaticInitializer static_initializer_;
 };
 

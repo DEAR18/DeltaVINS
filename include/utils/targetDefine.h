@@ -21,6 +21,9 @@
 #else
 #error "Unknown Apple platform"
 #endif
+#elif defined(__ANDROID__)
+// Android
+#define PLATFORM_ANDROID
 #elif __linux__
 // linux
 #define PLATFORM_LINUX

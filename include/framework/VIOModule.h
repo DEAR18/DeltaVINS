@@ -1,8 +1,5 @@
 #pragma once
 
-#include <FrameAdapter.h>
-#include <WorldPointAdapter.h>
-
 #include "Algorithm/VIOAlgorithm.h"
 #include "IO/dataSource/dataSource.h"
 #include "abstractModule.h"
@@ -20,9 +17,6 @@ class VIOModule : public AbstractModule, public DataSource::ImageObserver {
     ~VIOModule();
 
     void OnImageReceived(const ImageData::Ptr imageData) override;
-
-    void SetFrameAdapter(FrameAdapter* adapter);
-    void SetPointAdapter(WorldPointAdapter* adapter);
 
    private:
     bool HaveThingsTodo() override;

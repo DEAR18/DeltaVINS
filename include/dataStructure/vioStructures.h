@@ -109,7 +109,6 @@ struct Landmark : public NonLinear_LM<3, double> {
     void DrawFeatureTrack(cv::Mat& image, cv::Scalar color,
                           int cam_id = 0) const;
     float Reproject(bool verbose = true, int cam_id = 0);
-    void DrawObservationsAndReprojection(int time = 0, int cam_id = 0);
     void PrintObservations(int cam_id = 0);
 
     void RemoveUselessObservationForSlamPoint();
